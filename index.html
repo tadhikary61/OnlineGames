@@ -1,0 +1,276 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Play — Rock Paper Scissors & Tic Tac Toe (Minimal JS)</title>
+  <style>
+    :root{
+      --bg:#0f172a; --card:#0b1220; --muted:#94a3b8; --accent:#06b6d4; --glass: rgba(255,255,255,0.04);
+      --win: #10b981; --lose: #ef4444; --tie: #f59e0b;
+      font-synthesis: none;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1000px 600px at 10% 10%, rgba(6,182,212,0.08), transparent),
+                  radial-gradient(800px 500px at 90% 90%, rgba(99,102,241,0.06), transparent),
+                  var(--bg); color:#e6eef6; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      padding:32px;
+      display:flex; align-items:flex-start; justify-content:center;
+    }
+
+    .container{width:100%;max-width:980px;background:linear-gradient(180deg,var(--card), rgba(255,255,255,0.02)); border-radius:14px; padding:20px; box-shadow:0 8px 30px rgba(2,6,23,0.6);} 
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    h1{font-size:18px;margin:0;color:#fff}
+    .tabs{display:flex;gap:8px;background:var(--glass);padding:6px;border-radius:10px}
+    .tab{background:transparent;border:0;color:var(--muted);padding:8px 12px;border-radius:8px;cursor:pointer}
+    .tab[aria-selected="true"]{background:linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)); color:var(--accent);box-shadow:0 4px 10px rgba(6,182,212,0.06)}
+
+    main{display:grid;grid-template-columns:1fr;gap:18px}
+
+    /* Card */
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); padding:18px;border-radius:12px;}
+
+    /* RPS */
+    .rps-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .rps-choices{display:flex;gap:10px}
+    .choice{background:var(--glass);border:1px solid rgba(255,255,255,0.03);padding:12px 18px;border-radius:10px;cursor:pointer;font-weight:600}
+    .choice:active{transform:translateY(1px)}
+    .score{margin-left:auto;color:var(--muted)}
+    .result{margin-top:12px;padding:10px;border-radius:8px;font-weight:600}
+
+    /* Tic Tac Toe */
+    .ttt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:360px}
+    .cell{aspect-ratio:1/1;background:rgba(255,255,255,0.02);display:flex;align-items:center;justify-content:center;font-size:32px;border-radius:8px;cursor:pointer;user-select:none}
+    .cell.disabled{cursor:not-allowed;opacity:0.7}
+
+    /* small responsive */
+    @media (max-width:600px){
+      body{padding:18px}
+      .container{padding:14px}
+      h1{font-size:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="application">
+    <header>
+      <h1>Rock & Paper & Scissors  —  Tic Tac Toe (minimal JS)</h1>
+      <div class="tabs" role="tablist" aria-label="Games">
+        <button class="tab" role="tab" id="tab-rps" aria-controls="panel-rps" aria-selected="true">Rock Paper Scissors</button>
+        <button class="tab" role="tab" id="tab-ttt" aria-controls="panel-ttt" aria-selected="false">Tic Tac Toe</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- RPS Panel -->
+      <section id="panel-rps" class="card" role="tabpanel" aria-labelledby="tab-rps">
+        <div class="rps-row">
+          <div>
+            <div style="color:var(--muted);font-size:13px">Choose your move</div>
+            <div class="rps-choices" aria-hidden="false">
+              <button class="choice" data-choice="rock">✊ Rock</button>
+              <button class="choice" data-choice="paper">✋ Paper</button>
+              <button class="choice" data-choice="scissors">✌️ Scissors</button>
+            </div>
+          </div>
+
+          <div style="min-width:220px">
+            <div style="color:var(--muted);font-size:13px">Round</div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+              <div style="font-weight:700">You: <span id="rps-player">—</span></div>
+              <div style="font-weight:700">CPU: <span id="rps-cpu">—</span></div>
+              <div class="score">Wins: <span id="rps-win">0</span> • Losses: <span id="rps-lose">0</span> • Ties: <span id="rps-tie">0</span></div>
+            </div>
+            <div id="rps-result" class="result" style="margin-top:10px;display:none"></div>
+          </div>
+
+          <div style="margin-left:auto;display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+            <button id="rps-reset" class="choice" style="background:transparent;border:1px solid rgba(255,255,255,0.04);">Reset Score</button>
+            <small style="color:var(--muted)">Minimal JS handles result + score.</small>
+          </div>
+        </div>
+      </section>
+
+      <!-- TTT Panel -->
+      <section id="panel-ttt" class="card" role="tabpanel" aria-labelledby="tab-ttt" hidden>
+        <div style="display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap">
+          <div>
+            <div style="color:var(--muted);font-size:13px">Tic Tac Toe — play vs Random CPU or 2 players on same device</div>
+            <div style="margin-top:8px;font-weight:700">Turn: <span id="ttt-turn">X</span></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <label style="color:var(--muted);font-size:13px">Mode:</label>
+            <select id="ttt-mode" aria-label="Play mode">
+              <option value="pvp">Local 2-player</option>
+              <option value="cpu">Play vs CPU (random)</option>
+            </select>
+            <button id="ttt-reset" class="choice">New Game</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:18px;flex-wrap:wrap">
+          <div class="ttt-grid" id="ttt-board" aria-label="Tic Tac Toe board">
+            <!-- 9 cells generated by JS for simplicity -->
+          </div>
+
+          <div style="min-width:200px">
+            <div style="color:var(--muted);font-size:13px">Status</div>
+            <div id="ttt-status" style="margin-top:8px;font-weight:700">Make a move</div>
+            <div id="ttt-score" style="margin-top:12px;color:var(--muted)">X wins: <span id="ttt-x">0</span> • O wins: <span id="ttt-o">0</span> • Draws: <span id="ttt-d">0</span></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer style="margin-top:18px;color:var(--muted);font-size:13px">Save this file as <code>games.html</code> and open in your browser. No build step required.</footer>
+  </div>
+
+  <script>
+    /* Minimal JS (keeps logic small and readable). No frameworks. */
+
+    // --- Tabs ---
+    const tabRps = document.getElementById('tab-rps');
+    const tabTtt = document.getElementById('tab-ttt');
+    const panelRps = document.getElementById('panel-rps');
+    const panelTtt = document.getElementById('panel-ttt');
+    function showTab(which){
+      const isRps = which==='rps';
+      tabRps.setAttribute('aria-selected', isRps);
+      tabTtt.setAttribute('aria-selected', !isRps);
+      panelRps.hidden = !isRps; panelTtt.hidden = isRps;
+    }
+    tabRps.addEventListener('click', ()=>showTab('rps'));
+    tabTtt.addEventListener('click', ()=>showTab('ttt'));
+
+    // --- Rock Paper Scissors ---
+    const CHOICES = ['rock','paper','scissors'];
+    const emoji = {rock:'✊',paper:'✋',scissors:'✌️'};
+    const btns = document.querySelectorAll('.choice[data-choice]');
+    const elPlayer = document.getElementById('rps-player');
+    const elCpu = document.getElementById('rps-cpu');
+    const elRes = document.getElementById('rps-result');
+    const elWin = document.getElementById('rps-win');
+    const elLose = document.getElementById('rps-lose');
+    const elTie = document.getElementById('rps-tie');
+    let wins=0, loses=0, ties=0;
+
+    function decide(a,b){
+      if(a===b) return 'Tie';
+      if((a==='rock'&&b==='scissors')||(a==='scissors'&&b==='paper')||(a==='paper'&&b==='rock')) return 'You win';
+      return 'CPU wins';
+    }
+
+    btns.forEach(b=>b.addEventListener('click', ()=>{
+      const p = b.dataset.choice;
+      const cpu = CHOICES[Math.floor(Math.random()*3)];
+      elPlayer.textContent = emoji[p] + ' ' + p;
+      elCpu.textContent = emoji[cpu] + ' ' + cpu;
+      const r = decide(p,cpu);
+      elRes.style.display = 'block';
+      elRes.textContent = r;
+      elRes.style.background = r==='You win'? 'linear-gradient(90deg, rgba(16,185,129,0.12), transparent)'
+                            : r==='CPU wins'? 'linear-gradient(90deg, rgba(239,68,68,0.08), transparent)'
+                            : 'linear-gradient(90deg, rgba(245,158,11,0.08), transparent)';
+      if(r==='You win') wins++;
+      else if(r==='CPU wins') loses++;
+      else ties++;
+      elWin.textContent = wins; elLose.textContent = loses; elTie.textContent = ties;
+    }));
+
+    document.getElementById('rps-reset').addEventListener('click', ()=>{
+      wins=loses=ties=0; elWin.textContent=wins; elLose.textContent=loses; elTie.textContent=ties;
+      elPlayer.textContent = elCpu.textContent = '—'; elRes.style.display='none';
+    });
+
+    // --- Tic Tac Toe ---
+    const boardEl = document.getElementById('ttt-board');
+    const statusEl = document.getElementById('ttt-status');
+    const turnEl = document.getElementById('ttt-turn');
+    const modeSel = document.getElementById('ttt-mode');
+    const scoreX = document.getElementById('ttt-x');
+    const scoreO = document.getElementById('ttt-o');
+    const scoreD = document.getElementById('ttt-d');
+    let board = Array(9).fill('');
+    let turn = 'X';
+    let running = true;
+    let sx=0, so=0, sd=0;
+
+    function createBoard(){
+      boardEl.innerHTML='';
+      for(let i=0;i<9;i++){
+        const c = document.createElement('button');
+        c.className='cell'; c.setAttribute('data-i',i);
+        c.setAttribute('aria-label','cell '+(i+1));
+        c.addEventListener('click', ()=>onCell(i));
+        boardEl.appendChild(c);
+      }
+      board = Array(9).fill(''); turn='X'; running=true; turnEl.textContent = turn; statusEl.textContent='Make a move';
+    }
+
+    function onCell(i){
+      if(!running) return; if(board[i]) return; // occupied
+      board[i]=turn; render();
+      const winner = checkWinner();
+      if(winner){
+        running=false; announce(winner);
+        return;
+      }
+      if(board.every(Boolean)){ running=false; announce('draw'); return; }
+      // switch turn
+      turn = turn==='X'?'O':'X'; turnEl.textContent = turn;
+
+      // CPU move if mode cpu and it's O's turn (we keep it simple: random move)
+      if(modeSel.value==='cpu' && turn==='O'){
+        // small delay to feel natural
+        setTimeout(()=>{
+          const empties = board.map((v,idx)=>v?null:idx).filter(v=>v!==null);
+          const pick = empties[Math.floor(Math.random()*empties.length)];
+          if(pick!=null){ board[pick]='O'; render();
+            const w = checkWinner();
+            if(w){ running=false; announce(w); return; }
+            if(board.every(Boolean)){ running=false; announce('draw'); return; }
+            turn='X'; turnEl.textContent=turn;
+          }
+        }, 220);
+      }
+    }
+
+    function render(){
+      for(let i=0;i<9;i++){
+        const btn = boardEl.querySelector('[data-i="'+i+'"]');
+        btn.textContent = board[i] || '';
+        btn.classList.toggle('disabled', !!board[i]);
+      }
+    }
+
+    function announce(w){
+      if(w==='draw'){ statusEl.textContent='It\'s a draw!'; statusEl.style.color='var(--tie)'; sd++; scoreD.textContent=sd; }
+      else{ statusEl.textContent = w + ' wins!'; statusEl.style.color = w==='X'? 'var(--win)' : 'var(--lose)';
+        if(w==='X') sx++; else so++; scoreX.textContent=sx; scoreO.textContent=so;
+      }
+    }
+
+    function checkWinner(){
+      const combos = [ [0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6] ];
+      for(const [a,b,c] of combos){ if(board[a] && board[a]===board[b] && board[a]===board[c]) return board[a]; }
+      return null;
+    }
+
+    document.getElementById('ttt-reset').addEventListener('click', ()=>{ createBoard(); statusEl.style.color='inherit'; });
+
+    // init
+    createBoard();
+
+    // keyboard shortcuts (optional, small JS)
+    document.addEventListener('keydown', (e)=>{
+      if(e.key==='1') showTab('rps'); if(e.key==='2') showTab('ttt');
+    });
+
+  </script>
+</body>
+</html>
